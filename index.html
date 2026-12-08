@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lebendiger Adventskalender</title>
+<style>
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+  }
+
+  body {
+    background: #020408;
+    color: #ffffff;
+    font-family: "Georgia", serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow-x: hidden;
+  }
+
+  /* Snowflake background - spans header too */
+  .snowflakes {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .snowflake {
+    position: absolute;
+    background: #ffffff;
+    border-radius: 50%;
+    opacity: 0.7;
+    animation: fall linear infinite;
+  }
+
+  @keyframes fall {
+    to {
+      transform: translateY(105vh) translateX(20px) rotate(360deg);
+    }
+  }
+
+  /* Header with snowy forest */
+  header {
+    position: relative;
+    z-index: 1;
+    height: 25vh;
+    min-height: 260px;
+    background: linear-gradient(
+      to bottom,
+      rgba(10, 22, 40, 0.85) 0%,
+      rgba(5, 10, 20, 0.85) 60%,
+      rgba(2, 4, 8, 0.9) 100%
+    );
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    padding-bottom: 28px;
+    overflow: hidden;
+  }
+
+  .forest {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 100%;
+    background: linear-gradient(to bottom, transparent 0%, #020408 100%);
+  }
+
+  .tree {
+    position: absolute;
+    bottom: 0;
+    background: #101a2a;
+    clip-path: polygon(50% 0%, 0% 100%, 100% 100%);
+    height: calc(100% - 30px);
+  }
+
+  .tree::before {
+    content: "";
+    position: absolute;
+    top: -14px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 55%;
+    height: 18px;
+    background: #ffffff;
+    border-radius: 50%;
+    opacity: 0.55;
+    filter: blur(2px);
+  }
+
+  h1 {
+    position: relative;
+    z-index: 2;
+    text-align: center;
+    color: #d4af37;
+    font-size: clamp(1.6rem, 5vw, 2.4rem);
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    text-shadow: 0 0 14px rgba(212, 175, 55, 0.45);
+  }
+
+  /* Song links */
+  .songs {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 40px 20px 100px;
+    max-width: 640px;
+    margin: 0 auto;
+    flex: 1;
+    position: relative;
+    z-index: 1;
+  }
+
+  .song {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 16px 20px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(212, 175, 55, 0.35);
+    border-radius: 14px;
+    text-decoration: none;
+    color: #ffffff;
+    font-size: 1.1rem;
+    transition: all 0.25s ease;
+  }
+
+  .song:hover {
+    background: rgba(212, 175, 55, 0.10);
+    border-color: #d4af37;
+    transform: translateY(-2px);
+    box-shadow: 0 6px 18px rgba(212, 175, 55, 0.15);
+  }
+
+  .song:active {
+    transform: translateY(0);
+  }
+
+  .badge {
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
+    background: #d4af37;
+    color: #020408;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: bold;
+    font-size: 0.95rem;
+    flex-shrink: 0;
+    box-shadow: 0 0 10px rgba(212, 175, 55, 0.5);
+  }
+
+  .title {
+    font-weight: 600;
+    color: #ffffff;
+  }
+
+  .disclaimer {
+    text-align: center;
+    font-size: 0.65rem;
+    color: #d4af37;
+    line-height: 1.4;
+    padding: 10px 16px 60px;
+    max-width: 640px;
+    margin: 0 auto;
+  }
+
+  .disclaimer .sep {
+    width: 220px;
+    height: 40px;
+    margin: 0 auto 10px;
+    display: block;
+  }
+
+  .disclaimer .sep svg {
+    width: 100%;
+    height: auto;
+    display: block;
+  }
+
+  /* QR icon + modal */
+  .qr-toggle {
+    position: static;
+    display: block;
+    width: 56px;
+    height: 56px;
+    margin: 26px auto 0;
+    background: #d4af37;
+    color: #020408;
+    border: none;
+    border-radius: 50%;
+    font-size: 1.4rem;
+    font-weight: bold;
+    cursor: pointer;
+    z-index: 10;
+    box-shadow: 0 0 14px rgba(212, 175, 55, 0.5);
+    transition: transform 0.2s;
+  }
+
+  .qr-toggle:hover {
+    transform: scale(1.05);
+  }
+
+  .modal {
+    position: fixed;
+    inset: 0;
+    background: rgba(2, 4, 8, 0.85);
+    backdrop-filter: blur(6px);
+    z-index: 100;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+
+  .modal.open {
+    display: flex;
+  }
+
+  .modal-content {
+    background: #0b1a33;
+    border: 1px solid #d4af37;
+    border-radius: 20px;
+    padding: 32px 24px;
+    text-align: center;
+    max-width: 90vw;
+    max-height: 90vh;
+    overflow-y: auto;
+    box-shadow: 0 0 40px rgba(212, 175, 55, 0.2);
+  }
+
+  .modal-content img {
+    display: block;
+    margin: 0 auto 16px;
+    max-width: 280px;
+    width: 100%;
+    border-radius: 8px;
+    background: #ffffff;
+    padding: 8px;
+  }
+
+  .modal-close {
+    background: #d4af37;
+    color: #020408;
+    border: none;
+    border-radius: 10px;
+    padding: 10px 24px;
+    font-weight: bold;
+    cursor: pointer;
+  }
+
+  @media (max-width: 420px) {
+    .songs {
+      padding: 30px 16px 90px;
+    }
+  }
+</style>
+</head>
+<body>
+
+  <div class="snowflakes" id="snowflakes"></div>
+
+  <header>
+    <div class="forest" id="forest"></div>
+    <h1>Lebendiger Adventskalender</h1>
+  </header>
+
+  <nav class="songs">
+    <a href="https://hymnary.org/media/fetch/96054" class="song" target="_blank" rel="noopener noreferrer">
+      <div class="badge">1</div>
+      <span class="title">Joy to the World</span>
+    </a>
+    <a href="https://liederprojekt.org/medien/Lieddokumente/31672_Ihr_Kinderlein_kommet.pdf" class="song" target="_blank" rel="noopener noreferrer">
+      <div class="badge">2</div>
+      <span class="title">Ihr Kinderlein kommet</span>
+    </a>
+    <a href="https://liederprojekt.org/medien/Lieddokumente/31675_O_du_Froehliche.pdf" class="song" target="_blank" rel="noopener noreferrer">
+      <div class="badge">3</div>
+      <span class="title">O du fröhliche o du selige</span>
+    </a>
+    <a href="https://www.liederprojekt.org/medien/Lieddokumente/31678_Herbei_o_ihr_Glaeubgen.pdf" class="song" target="_blank" rel="noopener noreferrer">
+      <div class="badge">4</div>
+      <span class="title">Herbei o ihr Gläubigen</span>
+    </a>
+  </nav>
+
+  <button class="qr-toggle" id="qrToggle" aria-label="QR Code">
+    <svg width="28" height="28" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <rect width="28" height="28" rx="6" fill="#020408"/>
+      <!-- Position detection patterns -->
+      <rect x="2" y="2" width="8" height="8" rx="1" fill="#d4af37"/>
+      <rect x="4" y="4" width="4" height="4" rx="0.5" fill="#020408"/>
+      <rect x="18" y="2" width="8" height="8" rx="1" fill="#d4af37"/>
+      <rect x="20" y="4" width="4" height="4" rx="0.5" fill="#020408"/>
+      <rect x="2" y="18" width="8" height="8" rx="1" fill="#d4af37"/>
+      <rect x="4" y="20" width="4" height="4" rx="0.5" fill="#020408"/>
+      <!-- Data modules -->
+      <rect x="12" y="10" width="2" height="2" fill="#d4af37"/>
+      <rect x="15" y="10" width="2" height="2" fill="#d4af37"/>
+      <rect x="10" y="13" width="2" height="2" fill="#d4af37"/>
+      <rect x="14" y="13" width="2" height="2" fill="#d4af37"/>
+      <rect x="12" y="16" width="2" height="2" fill="#d4af37"/>
+      <rect x="16" y="16" width="2" height="2" fill="#d4af37"/>
+      <rect x="10" y="19" width="2" height="2" fill="#d4af37"/>
+      <rect x="14" y="19" width="2" height="2" fill="#d4af37"/>
+    </svg>
+  </button>
+
+  <footer class="disclaimer">
+    <div class="sep">
+      <svg width="220" height="40" viewBox="0 0 220 40" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <path d="M 5 20 Q 25 5 45 20 Q 65 35 85 20 Q 105 5 125 20 Q 145 35 165 20 Q 185 5 205 20 Q 215 30 215 20" stroke="#d4af37" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M 45 20 Q 55 25 65 20 Q 75 15 85 20 M 125 20 Q 135 25 145 20 Q 155 15 165 20" stroke="#d4af37" stroke-width="2" fill="none" stroke-linecap="round"/>
+        <circle cx="25" cy="20" r="2.5" fill="#d4af37"/>
+        <circle cx="195" cy="20" r="2.5" fill="#d4af37"/>
+        <circle cx="105" cy="16" r="2.5" fill="#d4af37"/>
+      </svg>
+    </div>
+    Haftungsausschluss: Diese Seite enthält Verweise auf externe Webseiten Dritter, auf deren Inhalte wir keinen Einfluss haben.
+    Für die Inhalte der verlinkten Seiten ist stets der jeweilige Anbieter oder Betreiber verantwortlich.
+  </footer>
+
+  <div class="modal" id="qrModal">
+    <div class="modal-content">
+      <img id="qrImage" alt="QR Code">
+      <p style="margin-bottom: 16px;">https://bastl3r.github.io/lebendiger-adventskalender-2026</p>
+      <button class="modal-close" id="qrClose">Schließen</button>
+    </div>
+  </div>
+
+  <script>
+    /* Trees scale with screen width */
+    (function () {
+      const forest = document.getElementById('forest');
+      function createTrees() {
+        forest.innerHTML = '';
+        const width = window.innerWidth;
+        const count = Math.max(3, Math.floor(width / 110));
+        for (let i = 0; i < count; i++) {
+          const tree = document.createElement('div');
+          tree.className = 'tree';
+          const w = 70 + Math.random() * 60;
+          const h = w * 1.6;
+          tree.style.left = (i * (100 / count) + Math.random() * 10) + '%';
+          tree.style.width = w + 'px';
+          forest.appendChild(tree);
+        }
+      }
+      createTrees();
+      window.addEventListener('resize', createTrees);
+    })();
+
+    /* Snowflakes */
+    (function () {
+      const container = document.getElementById('snowflakes');
+      const count = 40;
+      for (let i = 0; i < count; i++) {
+        const flake = document.createElement('div');
+        flake.className = 'snowflake';
+        const size = Math.random() * 5 + 2;
+        flake.style.width = size + 'px';
+        flake.style.height = size + 'px';
+        flake.style.left = Math.random() * 100 + 'vw';
+        flake.style.top = Math.random() * 100 + 'vh';
+        flake.style.animationDuration = (Math.random() * 8 + 8) + 's';
+        flake.style.animationDelay = (Math.random() * 5) + 's';
+        flake.style.opacity = Math.random() * 0.6 + 0.2;
+        container.appendChild(flake);
+      }
+    })();
+
+    /* QR modal */
+    (function () {
+      const toggle = document.getElementById('qrToggle');
+      const modal = document.getElementById('qrModal');
+      const close = document.getElementById('qrClose');
+      const img = document.getElementById('qrImage');
+      const url = 'https://bastl3r.github.io/lebendiger-adventskalender-2026';
+      img.src = 'https://quickchart.io/qr?text=' + encodeURIComponent(url) + '&size=400&margin=2';
+
+      function openModal() { modal.classList.add('open'); }
+      function closeModal() { modal.classList.remove('open'); }
+
+      toggle.addEventListener('click', openModal);
+      close.addEventListener('click', closeModal);
+      modal.addEventListener('click', function (e) {
+        if (e.target === modal) closeModal();
+      });
+    })();
+  </script>
+
+</body>
+</html>
